@@ -73,6 +73,25 @@
   }
   .names input:focus { outline: none; border-color: var(--teal); }
 
+  /* Square editor */
+  .topic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px; margin: 10px 0 12px; }
+  .topic-row { display: flex; gap: 6px; align-items: center; }
+  .topic-row .num { width: 26px; text-align: right; color: var(--muted); font-weight: 800; font-size: 13px; flex: none; }
+  .topic-row input, .free-input {
+    flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px; border: 2px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; font-size: 14px;
+  }
+  .topic-row input:focus, .free-input:focus { outline: none; border-color: var(--teal); }
+  .free-input { width: 100%; border-color: var(--gold); margin: 4px 0 16px; }
+  .del {
+    flex: none; width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line);
+    background: var(--paper); color: var(--red); font-weight: 800; font-size: 18px; line-height: 1;
+  }
+  .del:hover { border-color: var(--red); background: var(--red-soft); }
+  .editor-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .warn { color: var(--red); font-weight: 800; font-size: 14px; }
+  hr.sep { border: 0; border-top: 1px dashed var(--line); margin: 20px 0; }
+
   /* Caller board */
   .caller-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .count { font-weight: 800; color: var(--teal); }
@@ -169,7 +188,26 @@
     <h2>Who's playing?</h2>
     <p class="sub">Every card gets a different shuffle. The middle square is free for everyone.</p>
     <div class="names" id="nameInputs"></div>
-    <div style="text-align:center"><button class="btn primary" id="dealBtn">Deal the cards</button></div>
+
+    <hr class="sep">
+    <h2>Edit the squares</h2>
+    <p class="sub">Fix any wording, delete ones you don't want, or add new ones. You need at least 24 (each card uses 24 plus the free middle square).</p>
+    <label for="freeInput" style="font-size:13px;font-weight:800;color:var(--muted)">Free middle square (everyone gets this)</label>
+    <input id="freeInput" class="free-input" maxlength="80" autocomplete="off">
+    <div class="topic-list" id="topicInputs"></div>
+    <div class="editor-actions">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="addTopicBtn">+ Add a square</button>
+        <button class="btn" id="resetTopicsBtn">Reset to original list</button>
+      </div>
+      <span id="topicCount" class="sub" style="margin:0"></span>
+    </div>
+
+    <hr class="sep">
+    <div style="text-align:center">
+      <p id="dealWarn" class="warn hidden"></p>
+      <button class="btn primary" id="dealBtn">Deal the cards</button>
+    </div>
   </section>
 
   <!-- Game -->
@@ -177,7 +215,7 @@
     <div class="toolbar no-print">
       <button class="btn" id="undoBtn">Undo last</button>
       <button class="btn" id="reshuffleBtn">New cards</button>
-      <button class="btn" id="namesBtn">Change players</button>
+      <button class="btn" id="namesBtn">Edit players &amp; squares</button>
       <button class="btn" id="printBtn">Print cards</button>
     </div>
 
@@ -210,8 +248,8 @@
 
 <script>
 (function () {
-  const FREE = "Racist comment will be said";
-  const TOPICS = [
+  const DEFAULT_FREE = "Racist comment will be said";
+  const DEFAULT_TOPICS = [
     "Back is out",
     "Other people are worse than I am",
     "Shoulder disability",
@@ -246,6 +284,9 @@
   const DEFAULT_NAMES = ["Player 1", "Player 2", "Player 3", "Player 4"];
 
   let state = load() || { names: DEFAULT_NAMES.slice(), cards: null, said: [], winners: [], dismissed: false };
+  if (!Array.isArray(state.topics) || state.topics.length < 24) { state.topics = DEFAULT_TOPICS.slice(); state.cards = null; }
+  if (typeof state.free !== "string" || !state.free.trim()) state.free = DEFAULT_FREE;
+  let TOPICS = state.topics, FREE = state.free;
 
   function load() {
     try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.names) ? s : null; }
@@ -292,6 +333,26 @@
     $("nameInputs").innerHTML = state.names.map((n, i) =>
       `<div><label for="nm${i}">Card ${i + 1}</label><input id="nm${i}" value="${esc(n)}" maxlength="24" autocomplete="off"></div>`
     ).join("");
+    $("freeInput").value = state.free;
+    $("topicInputs").innerHTML = state.topics.map((t, i) =>
+      `<div class="topic-row"><span class="num">${i + 1}</span>` +
+      `<input class="topic-input" value="${esc(t)}" maxlength="80" autocomplete="off" aria-label="Square ${i + 1}">` +
+      `<button class="del" data-del="${i}" aria-label="Delete square ${i + 1}" title="Delete">×</button></div>`
+    ).join("");
+    updateTopicCount();
+  }
+
+  // Pull whatever is typed in the setup screen into state (blank squares are kept while editing).
+  function readSetup() {
+    state.names = state.names.map((n, i) => ($("nm" + i).value.trim() || DEFAULT_NAMES[i]));
+    state.free = $("freeInput").value.trim() || DEFAULT_FREE;
+    state.topics = [...document.querySelectorAll(".topic-input")].map((el) => el.value);
+  }
+
+  function updateTopicCount() {
+    const n = [...document.querySelectorAll(".topic-input")].filter((el) => el.value.trim()).length;
+    $("topicCount").textContent = `${n} squares`;
+    $("topicCount").style.color = n < 24 ? "var(--red)" : "";
   }
 
   function render() {
@@ -356,15 +417,38 @@
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-t]");
     if (t) { toggle(Number(t.dataset.t)); return; }
+    const d = e.target.closest("[data-del]");
+    if (d) { readSetup(); state.topics.splice(Number(d.dataset.del), 1); save(); renderSetup(); }
   });
+  document.addEventListener("input", (e) => {
+    if (e.target.closest("#setup")) { readSetup(); save(); updateTopicCount(); $("dealWarn").classList.add("hidden"); }
+  });
+  $("addTopicBtn").onclick = () => {
+    readSetup(); state.topics.push(""); save(); renderSetup();
+    const inputs = document.querySelectorAll(".topic-input");
+    inputs[inputs.length - 1].focus();
+  };
+  $("resetTopicsBtn").onclick = () => {
+    if (!confirm("Put back the original list of squares? Your edits will be lost.")) return;
+    readSetup(); state.topics = DEFAULT_TOPICS.slice(); state.free = DEFAULT_FREE; save(); renderSetup();
+  };
   $("dealBtn").onclick = () => {
-    state.names = state.names.map((n, i) => ($("nm" + i).value.trim() || DEFAULT_NAMES[i]));
+    readSetup();
+    const seen = new Set();
+    const clean = state.topics.map((t) => t.trim()).filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+    if (clean.length < 24) {
+      $("dealWarn").textContent = `You have ${clean.length} squares. Add ${24 - clean.length} more to fill the cards.`;
+      $("dealWarn").classList.remove("hidden");
+      return;
+    }
+    state.topics = clean;
+    TOPICS = state.topics; FREE = state.free;
     deal();
   };
   $("undoBtn").onclick = () => { if (state.said.length) toggle(state.said[state.said.length - 1]); };
   $("reshuffleBtn").onclick = () => { if (confirm("Deal new cards and clear all marks?")) deal(); };
   $("namesBtn").onclick = () => {
-    if (state.said.length && !confirm("Changing players starts a new game. Continue?")) return;
+    if (state.said.length && !confirm("Editing players or squares starts a new game. Continue?")) return;
     state.cards = null; save(); render();
   };
   $("printBtn").onclick = () => window.print();
