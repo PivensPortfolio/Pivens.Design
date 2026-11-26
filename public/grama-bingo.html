@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grama Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7efe1;
+    --paper: #fffaf1;
+    --ink: #2e2219;
+    --muted: #7a6656;
+    --line: #e4d5c0;
+    --red: #c8412f;
+    --red-soft: #f6d9d2;
+    --teal: #2f7d77;
+    --teal-soft: #d5ebe8;
+    --gold: #e0a526;
+    --shadow: 0 2px 0 #e4d5c0, 0 8px 24px rgba(46, 34, 25, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1612; --paper: #28201a; --ink: #f4e9da; --muted: #b9a693; --line: #3d3128;
+      --red: #ef6a55; --red-soft: #4a2620; --teal: #5cbcb3; --teal-soft: #1f3a38; --gold: #f0bb45;
+      --shadow: 0 2px 0 #3d3128, 0 8px 24px rgba(0,0,0,0.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1612; --paper: #28201a; --ink: #f4e9da; --muted: #b9a693; --line: #3d3128;
+    --red: #ef6a55; --red-soft: #4a2620; --teal: #5cbcb3; --teal-soft: #1f3a38; --gold: #f0bb45;
+    --shadow: 0 2px 0 #3d3128, 0 8px 24px rgba(0,0,0,0.3);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Nunito", system-ui, sans-serif;
+    line-height: 1.35;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 64px; }
+  header { text-align: center; padding: 12px 0 8px; }
+  h1 {
+    font-family: "Fraunces", Georgia, serif; font-weight: 800;
+    font-size: clamp(40px, 8vw, 72px); margin: 0; letter-spacing: -0.02em; line-height: 1;
+  }
+  h1 .o { color: var(--red); }
+  .tag { color: var(--muted); margin: 8px 0 0; font-weight: 700; }
+  h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 18px 0; }
+  button { font: inherit; cursor: pointer; }
+  .btn {
+    border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+    padding: 9px 16px; border-radius: 999px; font-weight: 800; font-size: 14px;
+  }
+  .btn:hover { background: var(--teal-soft); }
+  .btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.07); }
+
+  /* Setup */
+  .names { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+  .names label { font-size: 13px; font-weight: 800; color: var(--muted); display: block; }
+  .names input {
+    width: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 10px;
+    border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 700;
+  }
+  .names input:focus { outline: none; border-color: var(--teal); }
+
+  /* Caller board */
+  .caller-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .count { font-weight: 800; color: var(--teal); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 2px solid var(--line); background: var(--bg); color: var(--ink);
+    padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 14px; text-align: left;
+    transition: transform .08s ease, background .15s ease;
+  }
+  .chip:hover { border-color: var(--teal); }
+  .chip:active { transform: scale(0.97); }
+  .chip.said { background: var(--red); border-color: var(--red); color: #fff; text-decoration: line-through; text-decoration-thickness: 2px; }
+  .chip.said::before { content: "✓ "; }
+
+  /* Leaderboard */
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 18px 0; }
+  .score { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .score .n { font-weight: 800; display: flex; justify-content: space-between; gap: 8px; }
+  .score .left { color: var(--muted); font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--teal); border-radius: 99px; transition: width .3s ease; }
+  .score.win { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
+  .score.win .bar > i { background: var(--gold); }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 18px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
+  .card.win { box-shadow: 0 0 0 4px var(--gold), var(--shadow); }
+  .card-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 8px; }
+  .card-title h3 { font-family: "Fraunces", Georgia, serif; margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+  .card-title span { color: var(--muted); font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .letters, .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .letters div {
+    text-align: center; font-family: "Fraunces", Georgia, serif; font-weight: 800; font-size: 24px;
+    background: var(--teal); color: #fff; border-radius: 8px; padding: 2px 0;
+  }
+  .letters { margin-bottom: 5px; }
+  .sq {
+    position: relative; aspect-ratio: 1 / 1; border: 2px solid var(--line); background: var(--bg);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 4px; font-size: clamp(9px, 1.9vw, 12.5px); font-weight: 700; line-height: 1.15; color: var(--ink);
+    overflow: hidden; overflow-wrap: anywhere; hyphens: auto;
+  }
+  .sq span { position: relative; z-index: 1; }
+  .sq.on::after {
+    content: ""; position: absolute; width: 84%; height: 84%; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.55); z-index: 0; animation: dab .25s ease-out;
+  }
+  .sq.on { color: #fff; background: var(--red); border-color: var(--red); }
+  .sq.free { background: var(--gold); border-color: var(--gold); color: #2e2219; font-weight: 800; }
+  .sq.free.on::after { display: none; }
+  .sq.free small { display: block; font-size: 0.8em; letter-spacing: .08em; margin-bottom: 2px; }
+  @keyframes dab { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Winner banner */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(28, 22, 18, 0.6); display: none;
+    align-items: center; justify-content: center; padding: 16px; z-index: 20;
+  }
+  .overlay.show { display: flex; }
+  .winbox {
+    background: var(--paper); border-radius: 22px; padding: 28px 24px; text-align: center; max-width: 440px; width: 100%;
+    border: 4px solid var(--gold); animation: pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  .winbox .big { font-family: "Fraunces", Georgia, serif; font-weight: 800; font-size: 54px; color: var(--red); line-height: 1; }
+  .winbox p { font-size: 20px; font-weight: 800; margin: 12px 0 18px; }
+  .winbox .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .confetti { position: fixed; top: -12px; width: 10px; height: 14px; z-index: 30; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 28px; }
+
+  @media print {
+    body { background: #fff; }
+    .no-print, .overlay { display: none !important; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .card { box-shadow: none; break-inside: avoid; }
+    .sq.on::after { display: none; }
+    .sq.on { color: inherit; background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Grama B<span class="o">i</span>ngo</h1>
+    <p class="tag">Mark it when she says it. First to black out the card wins.</p>
+  </header>
+
+  <!-- Setup -->
+  <section id="setup" class="panel hidden" style="margin-top:18px">
+    <h2>Who's playing?</h2>
+    <p class="sub">Every card gets a different shuffle. The middle square is free for everyone.</p>
+    <div class="names" id="nameInputs"></div>
+    <div style="text-align:center"><button class="btn primary" id="dealBtn">Deal the cards</button></div>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="hidden">
+    <div class="toolbar no-print">
+      <button class="btn" id="undoBtn">Undo last</button>
+      <button class="btn" id="reshuffleBtn">New cards</button>
+      <button class="btn" id="namesBtn">Change players</button>
+      <button class="btn" id="printBtn">Print cards</button>
+    </div>
+
+    <div class="panel no-print">
+      <div class="caller-head">
+        <h2>What did Grama say?</h2>
+        <span class="count" id="saidCount"></span>
+      </div>
+      <p class="sub">Tap a topic when she brings it up. It gets marked on every card that has it. You can also tap squares on the cards.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="scores no-print" id="scores"></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <footer class="no-print">Game saves on this device automatically.</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="winbox">
+    <div class="big">BLACKOUT!</div>
+    <p id="winText"></p>
+    <div class="btns">
+      <button class="btn" id="keepBtn">Keep playing</button>
+      <button class="btn primary" id="againBtn">Play again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const FREE = "Racist comment will be said";
+  const TOPICS = [
+    "Back is out",
+    "Other people are worse than I am",
+    "Shoulder disability",
+    "Not good with computer",
+    "Why am I still here?",
+    "I don't owe anything",
+    "Because I'm a veteran",
+    "Pension",
+    "I keep $1,000 here in case something happens",
+    "Tries to give Charles cash for something",
+    "Routine for leaving the house",
+    "Front garden",
+    "Overhanging plants from neighbors",
+    "People should get jobs",
+    "Too many people don't want to work",
+    "This area is really going down",
+    "All the homeless",
+    "I like to have money in the house",
+    "Will stand in line and raise hell",
+    "1970",
+    "Test score",
+    "Story about the desk and chair",
+    "The girl who took her job got everything wrong",
+    "Hats for vets",
+    "Keizer permanents",
+    "Welfare people",
+    "Losing my mind",
+    "Room, hallway",
+    "Hats, the craft show & how they wanted to sell"
+  ];
+  const KEY = "grama-bingo-v1";
+  const DEFAULT_NAMES = ["Player 1", "Player 2", "Player 3", "Player 4"];
+
+  let state = load() || { names: DEFAULT_NAMES.slice(), cards: null, said: [], winners: [], dismissed: false };
+
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Array.isArray(s.names) ? s : null; }
+    catch (e) { return null; }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  // Each card: 24 topic indexes (center added at render). Uses 24 of the topics, shuffled.
+  function deal() {
+    state.cards = state.names.map(() => shuffle(TOPICS.map((_, i) => i)).slice(0, 24));
+    state.said = []; state.winners = []; state.dismissed = false;
+    save(); render();
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function marked(card) { return card.filter((t) => state.said.includes(t)).length + 1; } // +1 free
+
+  function toggle(t) {
+    const i = state.said.indexOf(t);
+    if (i >= 0) state.said.splice(i, 1); else state.said.push(t);
+    checkWinners();
+    save(); render();
+  }
+
+  function checkWinners() {
+    const done = state.cards.map((c, i) => (marked(c) === 25 ? i : -1)).filter((i) => i >= 0);
+    // Keep the first winner(s) locked in; drop anyone whose card got un-marked.
+    const prev = state.winners.filter((i) => done.includes(i));
+    if (prev.length === 0 && done.length) {
+      state.winners = done; state.dismissed = false; celebrate();
+    } else {
+      state.winners = prev;
+    }
+  }
+
+  function renderSetup() {
+    $("nameInputs").innerHTML = state.names.map((n, i) =>
+      `<div><label for="nm${i}">Card ${i + 1}</label><input id="nm${i}" value="${esc(n)}" maxlength="24" autocomplete="off"></div>`
+    ).join("");
+  }
+
+  function render() {
+    const playing = !!state.cards;
+    $("setup").classList.toggle("hidden", playing);
+    $("game").classList.toggle("hidden", !playing);
+    if (!playing) { renderSetup(); return; }
+
+    $("saidCount").textContent = `${state.said.length} of ${TOPICS.length} said`;
+    $("chips").innerHTML = TOPICS.map((t, i) =>
+      `<button class="chip ${state.said.includes(i) ? "said" : ""}" data-t="${i}" aria-pressed="${state.said.includes(i)}">${esc(t)}</button>`
+    ).join("");
+
+    $("scores").innerHTML = state.cards.map((c, p) => {
+      const m = marked(c), left = 25 - m, win = state.winners.includes(p);
+      return `<div class="score ${win ? "win" : ""}">
+        <div class="n"><span>${esc(state.names[p])}</span><span>${m}/25</span></div>
+        <div class="left">${win ? "🏆 BLACKOUT!" : left === 1 ? "1 to go!" : left + " to go"}</div>
+        <div class="bar"><i style="width:${(m / 25) * 100}%"></i></div>
+      </div>`;
+    }).join("");
+
+    $("cards").innerHTML = state.cards.map((c, p) => {
+      const cells = [];
+      for (let k = 0; k < 25; k++) {
+        if (k === 12) { cells.push(`<div class="sq free on"><span><small>FREE</small>${esc(FREE)}</span></div>`); continue; }
+        const t = c[k > 12 ? k - 1 : k];
+        const on = state.said.includes(t);
+        cells.push(`<button class="sq ${on ? "on" : ""}" data-t="${t}" title="${esc(TOPICS[t])}"><span>${esc(TOPICS[t])}</span></button>`);
+      }
+      return `<article class="card ${state.winners.includes(p) ? "win" : ""}">
+        <div class="card-title"><h3>${esc(state.names[p])}</h3><span>${marked(c)}/25</span></div>
+        <div class="letters"><div>G</div><div>R</div><div>A</div><div>M</div><div>A</div></div>
+        <div class="grid">${cells.join("")}</div>
+      </article>`;
+    }).join("");
+
+    const showWin = state.winners.length && !state.dismissed;
+    $("overlay").classList.toggle("show", !!showWin);
+    if (showWin) {
+      const names = state.winners.map((i) => state.names[i]);
+      $("winText").textContent = names.length === 1
+        ? `${names[0]} wins Grama Bingo!`
+        : `It's a tie! ${names.slice(0, -1).join(", ")} & ${names[names.length - 1]} win!`;
+    }
+  }
+
+  function celebrate() {
+    const colors = ["#c8412f", "#2f7d77", "#e0a526", "#f6d9d2", "#5cbcb3"];
+    for (let i = 0; i < 90; i++) {
+      const d = document.createElement("div");
+      d.className = "confetti";
+      d.style.left = Math.random() * 100 + "vw";
+      d.style.background = colors[i % colors.length];
+      d.style.animationDuration = 2 + Math.random() * 2.5 + "s";
+      d.style.animationDelay = Math.random() * 0.6 + "s";
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 5500);
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-t]");
+    if (t) { toggle(Number(t.dataset.t)); return; }
+  });
+  $("dealBtn").onclick = () => {
+    state.names = state.names.map((n, i) => ($("nm" + i).value.trim() || DEFAULT_NAMES[i]));
+    deal();
+  };
+  $("undoBtn").onclick = () => { if (state.said.length) toggle(state.said[state.said.length - 1]); };
+  $("reshuffleBtn").onclick = () => { if (confirm("Deal new cards and clear all marks?")) deal(); };
+  $("namesBtn").onclick = () => {
+    if (state.said.length && !confirm("Changing players starts a new game. Continue?")) return;
+    state.cards = null; save(); render();
+  };
+  $("printBtn").onclick = () => window.print();
+  $("keepBtn").onclick = () => { state.dismissed = true; save(); render(); };
+  $("againBtn").onclick = () => deal();
+
+  render();
+})();
+</script>
+</body>
+</html>
