@@ -315,27 +315,59 @@
   const ops = new Map();
   let said = new Set();
   let winners = [];
+  let tieNote = "";
   let me = null;
   try { me = localStorage.getItem(ME_KEY); } catch (e) {}
 
   function derive() {
     const list = [...ops.values()].sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     const state = new Map();
-    let first = [];
-    const full = (c) => c.every((t) => state.get(t));
-    for (const op of list) {
+    // reach[card][k] = index of the tap that most recently brought this card up to k marked squares
+    // (cleared if it drops back below k). Used to break ties fairly.
+    const reach = CARDS.map(() => new Array(26).fill(-1));
+    let winner = null, note = "";
+    list.forEach((op, idx) => {
       state.set(op.t, op.on);
-      if (!first.length) {
-        const done = CARDS.map((c, i) => (full(c) ? i : -1)).filter((i) => i >= 0);
-        if (done.length) first = done;
+      CARDS.forEach((c, ci) => {
+        const n = c.filter((t) => state.get(t)).length + 1;
+        for (let k = 1; k <= 25; k++) {
+          if (n >= k) { if (reach[ci][k] < 0) reach[ci][k] = idx; } else reach[ci][k] = -1;
+        }
+      });
+      // If the winner's card gets unmarked (a mistake), the win is taken back.
+      if (winner !== null && reach[winner][25] < 0) { winner = null; note = ""; }
+      if (winner === null) {
+        const done = CARDS.map((_, i) => i).filter((i) => reach[i][25] >= 0);
+        if (done.length === 1) { winner = done[0]; note = ""; }
+        else if (done.length > 1) { [winner, note] = breakTie(done, reach, op.id); }
+      }
+    });
+    said = new Set([...state].filter(([, on]) => on).map(([t]) => t));
+    winners = winner === null ? [] : [winner];
+    tieNote = note;
+  }
+
+  // Several cards blacked out on the same tap: whoever was one square away first wins,
+  // then whoever reached 23 first, and so on. Last resort: a coin flip every phone agrees on.
+  function breakTie(done, reach, opId) {
+    let pool = done.slice();
+    for (let k = 24; k >= 1 && pool.length > 1; k--) {
+      const best = Math.min(...pool.map((i) => reach[i][k]));
+      const next = pool.filter((i) => reach[i][k] === best);
+      if (next.length < pool.length) {
+        const others = done.filter((i) => i !== next[0]).map((i) => PLAYERS[i]).join(" & ");
+        if (next.length === 1) {
+          const how = k === 24 ? "was one square away first" : `reached ${k}/25 first`;
+          return [next[0], `Tie-breaker: ${PLAYERS[next[0]]} and ${others} finished on the same square, but ${PLAYERS[next[0]]} ${how}.`];
+        }
+        pool = next;
       }
     }
-    said = new Set([...state].filter(([, on]) => on).map(([t]) => t));
-    // A winner only stands while their card is still fully marked.
-    winners = first.filter((i) => CARDS[i].every((t) => said.has(t)));
-    if (!winners.length) {
-      winners = CARDS.map((c, i) => (c.every((t) => said.has(t)) ? i : -1)).filter((i) => i >= 0);
-    }
+    let h = 0;
+    for (const ch of opId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const w = pool[h % pool.length];
+    const others = done.filter((i) => i !== w).map((i) => PLAYERS[i]).join(" & ");
+    return [w, `Tie-breaker: ${PLAYERS[w]} and ${others} finished exactly together, so it came down to a coin flip.`];
   }
 
   function addOp(op) {
@@ -412,8 +444,9 @@
     try { sessionStorage.setItem(SEEN_KEY, key); } catch (e) {}
     const names = winners.map((i) => PLAYERS[i]);
     const iWon = me && names.includes(me);
-    $("winWho").textContent = names.length === 1 ? `${names[0]} wins!` : `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]} tie!`;
-    $("winText").textContent = iWon ? "That's you! Grama came through." : "Every square on the card is marked. Grama Bingo is over!";
+    $("winWho").textContent = `${names[0]} wins!`;
+    $("winText").textContent = (iWon ? "That's you! Grama came through." : "Every square on the card is marked. Grama Bingo is over!") +
+      (tieNote ? " " + tieNote : "");
     $("overlay").classList.add("show");
     confetti();
   }
