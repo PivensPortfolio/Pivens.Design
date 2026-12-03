@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grama Bingo</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7efe1; --paper: #fffaf1; --ink: #2e2219; --muted: #7a6656; --line: #e4d5c0;
+    --red: #c8412f; --red-soft: #f6d9d2; --teal: #2f7d77; --teal-soft: #d5ebe8; --gold: #e0a526;
+    --shadow: 0 2px 0 #e4d5c0, 0 8px 24px rgba(46, 34, 25, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1612; --paper: #28201a; --ink: #f4e9da; --muted: #b9a693; --line: #3d3128;
+      --red: #ef6a55; --red-soft: #4a2620; --teal: #5cbcb3; --teal-soft: #1f3a38; --gold: #f0bb45;
+      --shadow: 0 2px 0 #3d3128, 0 8px 24px rgba(0,0,0,0.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1612; --paper: #28201a; --ink: #f4e9da; --muted: #b9a693; --line: #3d3128;
+    --red: #ef6a55; --red-soft: #4a2620; --teal: #5cbcb3; --teal-soft: #1f3a38; --gold: #f0bb45;
+    --shadow: 0 2px 0 #3d3128, 0 8px 24px rgba(0,0,0,0.3);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Nunito", system-ui, sans-serif; line-height: 1.35;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 64px; }
+  header { text-align: center; padding: 12px 0 8px; }
+  h1 {
+    font-family: "Fraunces", Georgia, serif; font-weight: 800;
+    font-size: clamp(40px, 8vw, 72px); margin: 0; letter-spacing: -0.02em; line-height: 1;
+  }
+  h1 .o { color: var(--red); }
+  .tag { color: var(--muted); margin: 8px 0 0; font-weight: 700; }
+  h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  button { font: inherit; cursor: pointer; }
+
+  .status {
+    display: inline-flex; align-items: center; gap: 7px; margin-top: 12px;
+    font-size: 13px; font-weight: 800; color: var(--muted);
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+  }
+  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+  .status.live i { background: #3bb273; box-shadow: 0 0 0 3px rgba(59,178,115,.2); }
+  .status.down i { background: var(--red); }
+
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
+
+  /* Who are you */
+  .whoami { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 16px 0; }
+  .whoami span { font-weight: 800; color: var(--muted); font-size: 14px; }
+  .pill {
+    border: 2px solid var(--line); background: var(--paper); color: var(--ink);
+    padding: 7px 14px; border-radius: 999px; font-weight: 800; font-size: 14px;
+  }
+  .pill.me { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+  /* Caller board */
+  .caller-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .count { font-weight: 800; color: var(--teal); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 2px solid var(--line); background: var(--bg); color: var(--ink);
+    padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 14px; text-align: left;
+    transition: transform .08s ease, background .15s ease;
+  }
+  .chip:hover { border-color: var(--teal); }
+  .chip:active { transform: scale(0.97); }
+  .chip.said { background: var(--red); border-color: var(--red); color: #fff; text-decoration: line-through; text-decoration-thickness: 2px; }
+  .chip.said::before { content: "✓ "; }
+  .chip.flash, .sq.flash { animation: flash .9s ease; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 var(--gold); } 30% { box-shadow: 0 0 0 6px var(--gold); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+  /* Leaderboard */
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 18px 0; }
+  .score { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .score .n { font-weight: 800; display: flex; justify-content: space-between; gap: 8px; }
+  .score .left { color: var(--muted); font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--teal); border-radius: 99px; transition: width .3s ease; }
+  .score.win { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
+  .score.win .bar > i { background: var(--gold); }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 18px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
+  .card.mine { border: 2px solid var(--teal); }
+  .card.win { box-shadow: 0 0 0 4px var(--gold), var(--shadow); animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 8px var(--gold), 0 0 40px var(--gold); } }
+  .card-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 8px; }
+  .card-title h3 { font-family: "Fraunces", Georgia, serif; margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+  .card-title h3 em { font-style: normal; font-family: "Nunito", sans-serif; font-size: 12px; color: var(--teal); vertical-align: middle; margin-left: 6px; }
+  .card-title span { color: var(--muted); font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .letters, .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .letters div {
+    text-align: center; font-family: "Fraunces", Georgia, serif; font-weight: 800; font-size: 24px;
+    background: var(--teal); color: #fff; border-radius: 8px; padding: 2px 0;
+  }
+  .letters { margin-bottom: 5px; }
+  .sq {
+    position: relative; aspect-ratio: 1 / 1; border: 2px solid var(--line); background: var(--bg);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 4px; font-size: clamp(9px, 1.9vw, 12.5px); font-weight: 700; line-height: 1.15; color: var(--ink);
+    overflow: hidden; overflow-wrap: break-word; hyphens: auto;
+  }
+  .sq span { position: relative; z-index: 1; }
+  .sq.on::after {
+    content: ""; position: absolute; width: 84%; height: 84%; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.55); z-index: 0; animation: dab .25s ease-out;
+  }
+  .sq.on { color: #fff; background: var(--red); border-color: var(--red); }
+  .sq.free { background: var(--gold); border-color: var(--gold); color: #2e2219; font-weight: 800; }
+  .sq.free.on::after { display: none; }
+  .sq.free small { display: block; font-size: 0.8em; letter-spacing: .08em; margin-bottom: 2px; }
+  @keyframes dab { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Winner celebration */
+  .overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    background: radial-gradient(circle at center, rgba(224,165,38,.55), rgba(28,22,18,.78) 70%);
+  }
+  .overlay.show { display: flex; }
+  .rays {
+    position: absolute; width: 160vmax; height: 160vmax; left: 50%; top: 50%; margin: -80vmax 0 0 -80vmax;
+    background: repeating-conic-gradient(rgba(255,230,160,.22) 0deg 10deg, transparent 10deg 20deg);
+    animation: spin 18s linear infinite; pointer-events: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .winbox {
+    position: relative; background: var(--paper); border-radius: 24px; padding: 30px 24px 24px; text-align: center;
+    max-width: 460px; width: 100%; border: 5px solid var(--gold);
+    animation: pop .6s cubic-bezier(.2,1.6,.4,1);
+    box-shadow: 0 20px 60px rgba(0,0,0,.35);
+  }
+  .trophy { font-size: 72px; line-height: 1; animation: bounce 1s ease-in-out infinite; display: inline-block; }
+  @keyframes bounce { 50% { transform: translateY(-12px) rotate(-6deg); } }
+  .winbox .big {
+    font-family: "Fraunces", Georgia, serif; font-weight: 800; font-size: clamp(44px, 12vw, 60px); color: var(--red); line-height: 1;
+    margin-top: 6px; animation: wiggle 1.2s ease-in-out infinite;
+  }
+  @keyframes wiggle { 25% { transform: rotate(-3deg) scale(1.04); } 75% { transform: rotate(3deg) scale(1.04); } }
+  .winbox .who { font-family: "Fraunces", Georgia, serif; font-size: clamp(30px, 8vw, 40px); font-weight: 800; margin: 14px 0 4px; }
+  .winbox p { font-size: 17px; font-weight: 700; color: var(--muted); margin: 0 0 20px; }
+  .btn {
+    border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+    padding: 10px 20px; border-radius: 999px; font-weight: 800; font-size: 15px;
+  }
+  .btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  @keyframes pop { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+  .confetti { position: fixed; top: -20px; z-index: 30; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(900deg); } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 40;
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 800; font-size: 14px;
+    max-width: calc(100% - 32px); display: none;
+  }
+  .toast.show { display: block; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Grama B<span class="o">i</span>ngo</h1>
+    <p class="tag">Eddie · Chrispy · Luke · Charles. First to black out their card wins.</p>
+    <div class="status" id="status"><i></i><span>Connecting…</span></div>
+  </header>
+
+  <div class="whoami" id="whoami"></div>
+
+  <div class="panel">
+    <div class="caller-head">
+      <h2>What did Grama say?</h2>
+      <span class="count" id="saidCount"></span>
+    </div>
+    <p class="sub">Tap a topic when she brings it up and it's marked for everyone, on every card that has it. Tap again to unmark. You can also tap squares on the cards.</p>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="scores" id="scores"></div>
+  <div class="cards" id="cards"></div>
+
+  <footer>Everyone playing sees the same board live.</footer>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="winWho">
+  <div class="rays"></div>
+  <div class="winbox">
+    <div class="trophy">🏆</div>
+    <div class="big">BLACKOUT!</div>
+    <div class="who" id="winWho"></div>
+    <p id="winText"></p>
+    <button class="btn primary" id="closeWin">Back to the board</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  // ---- Game setup (fixed so every phone shows the same four cards) ----
+  const PLAYERS = ["Eddie", "Chrispy", "Luke", "Charles"];
+  const FREE = "Racist comment will be said";
+  const TOPICS = [
+    "Back is out",
+    "Other people are worse than I am",
+    "Shoulder disability",
+    "Not good with computer",
+    "Why am I still here?",
+    "I don't owe anything",
+    "Because I'm a veteran",
+    "Pension",
+    "I keep $1,000 here in case something happens",
+    "Tries to give Charles cash for something",
+    "Routine for leaving the house",
+    "Front garden",
+    "Overhanging plants from neighbors",
+    "People should get jobs",
+    "Too many people don't want to work",
+    "This area is really going down",
+    "All the homeless",
+    "I like to have money in the house",
+    "Will stand in line and raise hell",
+    "I scored 90 and the minority scored 70",
+    "Test score",
+    "Story about the desk and chair",
+    "The girl who took her job got everything wrong",
+    "Hats for vets",
+    "Keizer permanents",
+    "Welfare people",
+    "Losing my mind",
+    "Room, hallway",
+    "Hats, the craft show & how they wanted to sell"
+  ];
+  const SEED = 19701970;
+
+  // ---- Shared relay (ntfy.sh): every tap is a message; everyone replays them ----
+  const CHANNEL = "grama-bingo-4853efdc4ae8545c537316bc";
+  const params = new URLSearchParams(location.search);
+  const testRelay = params.get("relay");
+  const RELAY = testRelay && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(testRelay) ? testRelay : "https://ntfy.sh";
+  const URL_BASE = RELAY + "/" + CHANNEL;
+  const ME_KEY = "grama-bingo-me";
+  const SEEN_KEY = "grama-bingo-celebrated";
+
+  // Seeded shuffle so cards are identical on every device.
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rand = rng(SEED);
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  const CARDS = PLAYERS.map(() => shuffle(TOPICS.map((_, i) => i)).slice(0, 24));
+
+  // ops: id -> {id, ts, t, on}. Latest op per topic wins, so order of arrival doesn't matter.
+  const ops = new Map();
+  let said = new Set();
+  let winners = [];
+  let me = null;
+  try { me = localStorage.getItem(ME_KEY); } catch (e) {}
+
+  function derive() {
+    const list = [...ops.values()].sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
+    const state = new Map();
+    let first = [];
+    const full = (c) => c.every((t) => state.get(t));
+    for (const op of list) {
+      state.set(op.t, op.on);
+      if (!first.length) {
+        const done = CARDS.map((c, i) => (full(c) ? i : -1)).filter((i) => i >= 0);
+        if (done.length) first = done;
+      }
+    }
+    said = new Set([...state].filter(([, on]) => on).map(([t]) => t));
+    // A winner only stands while their card is still fully marked.
+    winners = first.filter((i) => CARDS[i].every((t) => said.has(t)));
+    if (!winners.length) {
+      winners = CARDS.map((c, i) => (c.every((t) => said.has(t)) ? i : -1)).filter((i) => i >= 0);
+    }
+  }
+
+  function addOp(op) {
+    if (!op || typeof op.id !== "string" || ops.has(op.id)) return false;
+    if (!Number.isInteger(op.t) || op.t < 0 || op.t >= TOPICS.length || typeof op.on !== "boolean" || typeof op.ts !== "number") return false;
+    ops.set(op.id, { id: op.id, ts: op.ts, t: op.t, on: op.on });
+    return true;
+  }
+
+  function fromRelay(msg) {
+    if (!msg || msg.event !== "message" || typeof msg.message !== "string") return false;
+    try { return addOp(JSON.parse(msg.message)); } catch (e) { return false; }
+  }
+
+  // ---- Rendering ----
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const marked = (card) => card.filter((t) => said.has(t)).length + 1;
+
+  function render(changed) {
+    $("whoami").innerHTML = `<span>Which card is yours?</span>` + PLAYERS.map((p) =>
+      `<button class="pill ${me === p ? "me" : ""}" data-me="${esc(p)}">${esc(p)}</button>`).join("");
+
+    $("saidCount").textContent = `${said.size} of ${TOPICS.length} said`;
+    $("chips").innerHTML = TOPICS.map((t, i) =>
+      `<button class="chip ${said.has(i) ? "said" : ""} ${changed && changed.has(i) ? "flash" : ""}" data-t="${i}" aria-pressed="${said.has(i)}">${esc(t)}</button>`
+    ).join("");
+
+    const order = PLAYERS.map((_, i) => i).sort((a, b) => (PLAYERS[b] === me) - (PLAYERS[a] === me));
+
+    $("scores").innerHTML = PLAYERS.map((name, p) => {
+      const m = marked(CARDS[p]), left = 25 - m, win = winners.includes(p);
+      return `<div class="score ${win ? "win" : ""}">
+        <div class="n"><span>${esc(name)}</span><span>${m}/25</span></div>
+        <div class="left">${win ? "🏆 BLACKOUT!" : left === 1 ? "1 to go!" : left + " to go"}</div>
+        <div class="bar"><i style="width:${(m / 25) * 100}%"></i></div>
+      </div>`;
+    }).join("");
+
+    $("cards").innerHTML = order.map((p) => {
+      const c = CARDS[p], cells = [];
+      for (let k = 0; k < 25; k++) {
+        if (k === 12) { cells.push(`<div class="sq free on"><span><small>FREE</small>${esc(FREE)}</span></div>`); continue; }
+        const t = c[k > 12 ? k - 1 : k], on = said.has(t);
+        cells.push(`<button class="sq ${on ? "on" : ""} ${changed && changed.has(t) ? "flash" : ""}" data-t="${t}" title="${esc(TOPICS[t])}" aria-pressed="${on}"><span>${esc(TOPICS[t])}</span></button>`);
+      }
+      const mine = PLAYERS[p] === me;
+      return `<article class="card ${winners.includes(p) ? "win" : ""} ${mine ? "mine" : ""}">
+        <div class="card-title"><h3>${esc(PLAYERS[p])}${mine ? "<em>YOUR CARD</em>" : ""}</h3><span>${marked(c)}/25</span></div>
+        <div class="letters"><div>G</div><div>R</div><div>A</div><div>M</div><div>A</div></div>
+        <div class="grid">${cells.join("")}</div>
+      </article>`;
+    }).join("");
+
+    maybeCelebrate();
+  }
+
+  // ---- Winner celebration ----
+  function maybeCelebrate() {
+    if (!winners.length) {
+      $("overlay").classList.remove("show");
+      try { sessionStorage.removeItem(SEEN_KEY); } catch (e) {}
+      return;
+    }
+    const key = winners.join(",");
+    let seen = null;
+    try { seen = sessionStorage.getItem(SEEN_KEY); } catch (e) {}
+    if (seen === key) return;
+    try { sessionStorage.setItem(SEEN_KEY, key); } catch (e) {}
+    const names = winners.map((i) => PLAYERS[i]);
+    const iWon = me && names.includes(me);
+    $("winWho").textContent = names.length === 1 ? `${names[0]} wins!` : `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]} tie!`;
+    $("winText").textContent = iWon ? "That's you! Grama came through." : "Every square on the card is marked. Grama Bingo is over!";
+    $("overlay").classList.add("show");
+    confetti();
+  }
+
+  function confetti() {
+    const colors = ["#c8412f", "#2f7d77", "#e0a526", "#f6d9d2", "#5cbcb3", "#ffffff"];
+    const shapes = ["", "50%"];
+    let waves = 0;
+    const burst = () => {
+      for (let i = 0; i < 70; i++) {
+        const d = document.createElement("div");
+        d.className = "confetti";
+        const size = 7 + Math.random() * 9;
+        d.style.width = size + "px"; d.style.height = size * (0.6 + Math.random()) + "px";
+        d.style.borderRadius = shapes[i % 2];
+        d.style.left = Math.random() * 100 + "vw";
+        d.style.background = colors[i % colors.length];
+        d.style.animationDuration = 2.2 + Math.random() * 2.8 + "s";
+        d.style.animationDelay = Math.random() * 0.8 + "s";
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), 6500);
+      }
+      if (++waves < 5) setTimeout(burst, 900);
+    };
+    burst();
+    try { navigator.vibrate && navigator.vibrate([120, 60, 120, 60, 300]); } catch (e) {}
+  }
+
+  // ---- Network ----
+  function setStatus(kind, text) {
+    $("status").className = "status " + kind;
+    $("status").querySelector("span").textContent = text;
+  }
+  let toastTimer;
+  function toast(msg) {
+    $("toast").textContent = msg; $("toast").classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 3500);
+  }
+
+  function update(newOps) {
+    if (!newOps.length) return;
+    const before = new Set(said);
+    derive();
+    const changed = new Set();
+    for (let i = 0; i < TOPICS.length; i++) if (before.has(i) !== said.has(i)) changed.add(i);
+    render(changed);
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch(URL_BASE + "/json?poll=1&since=all", { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      const text = await res.text();
+      const fresh = [];
+      text.split("\n").forEach((line) => {
+        if (!line.trim()) return;
+        try { const m = JSON.parse(line); if (fromRelay(m)) fresh.push(m); } catch (e) {}
+      });
+      update(fresh);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  let es = null, sseOk = false;
+  function connect() {
+    if (!window.EventSource) return;
+    es = new EventSource(URL_BASE + "/sse?since=all");
+    es.onopen = () => { sseOk = true; setStatus("live", "Live — everyone sees the same board"); };
+    es.onmessage = (e) => {
+      try { const m = JSON.parse(e.data); if (fromRelay(m)) update([m]); } catch (err) {}
+    };
+    es.onerror = () => { sseOk = false; setStatus("down", "Reconnecting…"); };
+  }
+
+  async function send(t, on) {
+    const op = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), ts: Date.now(), t, on };
+    addOp(op); update([op]);
+    try {
+      const res = await fetch(URL_BASE, { method: "POST", body: JSON.stringify(op) });
+      if (!res.ok) throw new Error(res.status);
+    } catch (e) {
+      ops.delete(op.id); derive(); render();
+      toast("Couldn't reach the game — check your connection and tap again.");
+    }
+  }
+
+  // ---- Events ----
+  document.addEventListener("click", (e) => {
+    const w = e.target.closest("[data-me]");
+    if (w) {
+      me = me === w.dataset.me ? null : w.dataset.me;
+      try { me ? localStorage.setItem(ME_KEY, me) : localStorage.removeItem(ME_KEY); } catch (err) {}
+      render(); window.scrollTo({ top: $("cards").offsetTop - 12, behavior: "smooth" });
+      return;
+    }
+    const t = e.target.closest("[data-t]");
+    if (t) { const i = Number(t.dataset.t); send(i, !said.has(i)); }
+  });
+  $("closeWin").onclick = () => $("overlay").classList.remove("show");
+
+  derive(); render();
+  poll().then((ok) => {
+    if (!ok) setStatus("down", "Can't reach the game yet…");
+    connect();
+  });
+  // Safety net: if the live connection drops, keep catching up.
+  setInterval(() => { if (!sseOk) poll().then((ok) => ok && setStatus("live", "Live — everyone sees the same board")); }, 8000);
+})();
+</script>
+</body>
+</html>
