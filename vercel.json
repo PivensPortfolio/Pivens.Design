@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/grama-bingo", "destination": "/grama-bingo.html" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "headers": [
