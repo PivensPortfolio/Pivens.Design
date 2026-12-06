@@ -45,17 +45,6 @@
   .hidden { display: none !important; }
   .serif { font-family: var(--display); font-weight: 400; }
 
-  /* Desktop gate (mobile only) */
-  #gate { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; text-align: center; }
-  #gate .box { max-width: 420px; }
-  #gate h1 { font-family: var(--display); font-weight: 400; font-size: 44px; margin: 10px 0 6px; }
-  #gate p { color: var(--muted); font-weight: 700; }
-  #qr { display: inline-block; background: #fff; padding: 14px; border-radius: 16px; margin-top: 12px; box-shadow: var(--shadow); }
-  @media (min-width: 821px) and (hover: hover) {
-    body:not(.allow-desktop) #gate { display: flex; }
-    body:not(.allow-desktop) #app { display: none; }
-  }
-
   /* App shell */
   #app { max-width: 520px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
   .top {
@@ -78,7 +67,7 @@
   }
   nav.tabs button svg { width: 24px; height: 24px; }
   nav.tabs button.on { color: var(--red); }
-  body.playing nav.tabs { display: none; }
+  body.playing nav.tabs, body.nome nav.tabs { display: none; }
   body.playing main { padding-bottom: calc(24px + var(--safe-b)); }
 
   .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
@@ -288,25 +277,24 @@
   details.q { border: 2px solid var(--line); }
   details.q[open] { border-color: var(--outline); }
   .sec-h { color: var(--navy-2); }
-  #gate .logo { width: 360px; }
 
   .goal-row { grid-template-columns: 36px 1fr auto; row-gap: 8px; }
   .goal { grid-column: 1 / -1; position: relative; height: 16px; border-radius: 99px; background: var(--sea); border: 2px solid var(--outline); overflow: hidden; }
   .goal i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(135deg, var(--red) 0 9px, #e2404c 9px 18px); border-radius: 99px; transition: width .6s ease; }
   .goal.done i { background: repeating-linear-gradient(135deg, var(--gold) 0 9px, #f0c25a 9px 18px); }
   .goal b { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(7,26,51,.25); }
+
+  .pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pick-btn {
+    font-family: var(--display); font-size: 26px; padding: 26px 8px; border-radius: 18px; background: var(--paper); color: var(--ink);
+    border: 2.5px solid var(--outline); box-shadow: 0 5px 0 var(--outline); transition: transform .06s, box-shadow .06s;
+  }
+  .pick-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--outline); }
+  .pick-btn:nth-child(1), .pick-btn:nth-child(4) { background: var(--navy); color: #fff; }
+  .pick-btn:nth-child(2), .pick-btn:nth-child(3) { background: var(--red); color: #fff; }
 </style>
 </head>
 <body>
-<div id="gate">
-  <div class="box">
-    <img class="logo" src="/civics-logo.webp" alt="USCIS Civics Test: Mario Better Learn This Shit">
-    <p>This game is made for phones. Scan the code with your phone's camera to play.</p>
-    <div id="qr"></div>
-    <p class="small" id="gateUrl"></p>
-  </div>
-</div>
-
 <div id="app">
   <div class="top">
     <div class="brand"><span class="stars">★</span> USCIS <span class="sub">Civics Test</span> <span class="stars">★</span></div>
@@ -329,7 +317,6 @@ const MAP = {"states":[{"id":"01","name":"Alabama","d":"M648.0,492.4L651.8,491.5
 (function () {
 "use strict";
 const qs = new URLSearchParams(location.search);
-if (qs.get("desktop") === "1") document.body.classList.add("allow-desktop");
 
 // ---------------------------------------------------------------------------
 // The 128 questions of the USCIS 2025 Civics Test, with the official answers.
@@ -648,8 +635,10 @@ function buildSet(seed) {
 // State
 // ---------------------------------------------------------------------------
 const API = (qs.get("api") && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(qs.get("api")) ? qs.get("api") : "") + "/api/civics";
+const PLAYERS = [{ id: "charles", name: "Charles" }, { id: "luke", name: "Luke" }, { id: "mario", name: "Mario" }, { id: "karis", name: "Karis" }];
 let me = store.get("liberty:me", null);
-let server = { configured: null, players: [], today: [], allTime: [] };
+if (me && !PLAYERS.some((p) => p.id === me.id)) { me = null; store.del("liberty:me"); }
+let server = { configured: null, players: PLAYERS, today: [], allTime: [] };
 let tab = "home";
 let game = null; // { mode: "daily"|"practice", date, set, i, results: [], start, answered }
 let boardMode = "today";
@@ -684,6 +673,7 @@ function setTab(t) {
 }
 function render() {
   document.body.classList.toggle("playing", !!game && game.view !== "results");
+  document.body.classList.toggle("nome", !me);
   $("meChip").classList.toggle("hidden", !me);
   if (me) $("meChip").textContent = "👤 " + me.name;
   if (game) return renderGame();
@@ -700,38 +690,17 @@ function offlineBanner() {
 }
 
 function renderJoin() {
-  const players = server.players || [];
-  const full = players.length >= 4;
   $("main").innerHTML = `
     <img class="logo" src="/civics-logo.webp" alt="USCIS Civics Test: Mario Better Learn This Shit">
-    <p class="muted" style="text-align:center;font-weight:800;margin:0 0 16px">10 questions a day from the citizenship civics test.<br>Four players. One leaderboard.</p>
-    <div class="card">
-      ${players.length ? `<h3>Who's playing?</h3><div class="player-list">${players.map((p) =>
-        `<button class="player-btn" data-join="${esc(p.id)}">${esc(p.name)}<span>That's me →</span></button>`).join("")}</div>` : ""}
-      ${full ? `<p class="muted small">All 4 player spots are taken.</p>` : `
-        <h3 style="margin-top:${players.length ? 16 : 0}px">${players.length ? "New player?" : "Be the first player"}</h3>
-        <p class="muted small" style="margin:0 0 10px">${4 - players.length} of 4 spots left. Your name shows on the leaderboard.</p>
-        <input class="text-input" id="newName" maxlength="20" placeholder="Your first name" autocomplete="off">
-        <div style="height:10px"></div>
-        <button class="btn red" id="joinBtn">Join the game</button>`}
-      ${server.configured === false ? `<p class="muted small" style="margin-top:12px">The shared leaderboard isn't connected yet. You can still play — scores stay on this phone.</p>` : ""}
-    </div>`;
-  const jb = $("joinBtn");
-  if (jb) jb.onclick = async () => {
-    const name = $("newName").value.trim();
-    if (!name) return toast("Type your name first.");
-    jb.disabled = true;
-    try {
-      const d = await api("POST", { action: "join", name });
-      me = d.player; server.players = d.players; store.set("liberty:me", me); refresh(); render();
-    } catch (e) {
-      if (e.message === "not_configured" || e.message === "Failed to fetch" || !e.status) {
-        me = { id: "local", name }; store.set("liberty:me", me); render();
-      } else if (e.message === "full") { toast("Sorry, all 4 spots are taken."); server.players = e.data.players; render(); }
-      else toast("Couldn't join. Try again.");
-    }
-    jb.disabled = false;
-  };
+    <h2 style="text-align:center">Who's playing?</h2>
+    <span class="swoosh" style="width:50%;margin-bottom:16px"></span>
+    <div class="pick-grid">${PLAYERS.map((p) => `<button class="pick-btn" data-join="${p.id}">${esc(p.name)}</button>`).join("")}</div>
+    <p class="muted small" style="text-align:center;margin-top:16px">10 questions a day from the citizenship civics test.</p>`;
+  document.querySelectorAll("[data-join]").forEach((b) => b.onclick = () => {
+    me = PLAYERS.find((p) => p.id === b.dataset.join);
+    store.set("liberty:me", me);
+    setTab("home");
+  });
 }
 
 function myStats() {
@@ -782,11 +751,11 @@ function renderHome() {
   $("practiceBtn").onclick = () => startGame("practice");
 }
 
-function nameOf(id) { const p = (server.players || []).find((x) => x.id === id); return p ? p.name : (me && me.id === id ? me.name : "Player"); }
+function nameOf(id) { const p = PLAYERS.find((x) => x.id === id); return p ? p.name : "Player"; }
 const fmtMs = (ms) => { if (!ms) return ""; const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 function renderBoard() {
-  const players = server.players && server.players.length ? server.players : me ? [me] : [];
+  const players = PLAYERS;
   let rows = "";
   if (boardMode === "today") {
     const todays = server.configured ? server.today || [] : (() => { const d = store.get("liberty:done:" + laDate(), null); return d && me ? [{ id: me.id, ...d }] : []; })();
@@ -914,7 +883,7 @@ function finishQuestion(pts, ok, extra) {
   $("cta").innerHTML = `<button class="btn red" id="next">${game.i === 9 ? "See my score" : "Next question"}</button>`;
   $("next").onclick = nextQuestion;
   document.querySelector(".pts").textContent = total() + " pts";
-  setTimeout(() => $("fb").scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+  setTimeout(() => { const fb = $("fb"); if (fb) fb.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 60);
 }
 function nextQuestion() {
   if (game.i < 9) { game.i++; saveProgress(); window.scrollTo(0, 0); renderGame(); }
@@ -929,7 +898,7 @@ async function finishGame() {
     store.set("liberty:done:" + game.date, { score, correct, ms, tiles: game.final.tiles });
     const hist = store.get("liberty:history", {}); hist[game.date] = { score, correct }; store.set("liberty:history", hist);
     store.del("liberty:prog:" + game.date);
-    if (me && me.id !== "local") {
+    if (me) {
       try { const d = await api("POST", { action: "score", date: game.date, playerId: me.id, score, correct, ms }); server = d; }
       catch (e) { game.final.unsent = true; }
     }
@@ -1251,15 +1220,6 @@ $("meChip").onclick = () => {
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 
-// Desktop gate QR code
-if (window.matchMedia("(min-width: 821px) and (hover: hover)").matches && !document.body.classList.contains("allow-desktop")) {
-  const url = location.origin + location.pathname;
-  $("gateUrl").textContent = url;
-  const s = document.createElement("script");
-  s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
-  s.onload = () => { try { new QRCode($("qr"), { text: url, width: 200, height: 200 }); } catch (e) {} };
-  document.head.appendChild(s);
-}
 
 render();
 refresh();
