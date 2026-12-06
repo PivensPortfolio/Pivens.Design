@@ -637,7 +637,7 @@ function buildSet(seed) {
 // Shared scores travel through an ntfy.sh channel (same relay as Grama Bingo). The relay only keeps
 // messages ~12 hours, so every phone keeps the full history and re-sends whatever the relay is missing.
 const testRelay = qs.get("relay");
-const RELAY = (testRelay && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(testRelay) ? testRelay : "https://ntfy.sh") + "/civics-mario-0a28d3345b51f8619472";
+const RELAY = (testRelay && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(testRelay) ? testRelay : "https://ntfy.sh") + "/civics-mario-8e94822f8bea8318c19f";
 const PLAYERS = [{ id: "charles", name: "Charles" }, { id: "luke", name: "Luke" }, { id: "mario", name: "Mario" }, { id: "karis", name: "Karis" }];
 let me = store.get("liberty:me", null);
 if (me && !PLAYERS.some((p) => p.id === me.id)) { me = null; store.del("liberty:me"); }
@@ -647,6 +647,14 @@ let game = null; // { mode: "daily"|"practice", date, set, i, results: [], start
 let boardMode = "today";
 
 // entries: "YYYY-MM-DD|playerId" -> { d, p, s (score), c (correct), ms, at (finished, epoch ms) }
+// One-time reset (Dec 6, 2026): clear finished/in-progress games and scores on every phone.
+const RESET = "2026-12-06b";
+if (store.get("liberty:reset", null) !== RESET) {
+  try {
+    Object.keys(localStorage).filter((k) => /^liberty:(done|prog):/.test(k) || k === "liberty:history" || k === "liberty:entries").forEach((k) => localStorage.removeItem(k));
+  } catch (e) {}
+  store.set("liberty:reset", RESET);
+}
 let entries = store.get("liberty:entries", {});
 const ekey = (d, p) => d + "|" + p;
 function mergeEntry(e) {
@@ -872,7 +880,7 @@ function startGame(mode) {
   if (mode === "daily") {
     if (store.get("liberty:done:" + date, null) || (me && entries[ekey(date, me.id)])) return setTab("board");
     const prog = store.get("liberty:prog:" + date, null);
-    const set = buildSet(1000 + dayIndex(date) * 7919);
+    const set = buildSet(1000 + dayIndex(date) * 7919 + 424242); // new sets after the Dec 6 reset
     game = prog ? { mode, date, set, i: prog.i, results: prog.results, start: Date.now() - (prog.elapsed || 0), view: "q" }
                 : { mode, date, set, i: 0, results: [], start: Date.now(), view: "q" };
   } else {
