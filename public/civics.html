@@ -3,33 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14284b">
+<meta name="theme-color" content="#071a33">
 <meta name="robots" content="noindex">
-<title>Liberty Daily</title>
+<title>Mario Better Learn This</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:opsz,wght@6..12,500;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Ultra&family=Roboto+Slab:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,500;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
+<link rel="icon" href="/civics-icon.png">
+<link rel="apple-touch-icon" href="/civics-icon.png">
 <style>
   :root {
-    --bg: #f6f1e7; --paper: #fffdf8; --ink: #14203a; --muted: #6b7286; --line: #e3dccd;
-    --navy: #14284b; --navy-2: #1f3b6e; --red: #c4373b; --red-soft: #f8dcdc; --green: #23885a; --green-soft: #d8f0e3;
-    --gold: #e2a72e; --gold-soft: #fbefd2; --sea: #d9e6f2; --land: #f2ead9; --land-stroke: #b9ae97;
-    --shadow: 0 1px 0 rgba(20,32,58,.06), 0 10px 30px rgba(20,32,58,.08);
+    --bg: #eef3f9; --paper: #ffffff; --ink: #071a33; --muted: #5b6b84; --line: #cfdbea;
+    --navy: #071a33; --navy-2: #0b3a70; --red: #c8202f; --red-soft: #fbdfe1; --green: #1f8a57; --green-soft: #d9f2e5;
+    --gold: #d99a1e; --gold-soft: #fcf0d4; --sea: #dceaf8; --land: #ffffff; --land-stroke: #8aa3c4;
+    --statue: #9cc2e8; --outline: #071a33;
+    --shadow: 0 4px 0 rgba(7,26,51,.9);
+    --display: "Ultra", "Rockwell Extra Bold", Georgia, serif; --slab: "Roboto Slab", Georgia, serif;
     --safe-b: env(safe-area-inset-bottom, 0px);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #0e1424; --paper: #172036; --ink: #eef1f8; --muted: #9aa3b8; --line: #2a3550;
-      --navy: #0b1730; --navy-2: #24447c; --red: #ef5b5f; --red-soft: #4a2228; --green: #3fbf83; --green-soft: #183a2c;
-      --gold: #f0bb4a; --gold-soft: #3b3117; --sea: #13213b; --land: #22304d; --land-stroke: #4a5a7d;
-      --shadow: 0 1px 0 rgba(0,0,0,.2), 0 10px 30px rgba(0,0,0,.35);
+      --bg: #04101f; --paper: #0c2140; --ink: #f1f6fd; --muted: #9fb3cf; --line: #1f3a62;
+      --navy: #020a17; --navy-2: #2a6bb8; --red: #e5434f; --red-soft: #4a1820; --green: #3cc485; --green-soft: #12382a;
+      --gold: #f0bb4a; --gold-soft: #3b3117; --sea: #0b2a50; --land: #16335c; --land-stroke: #4d6f9c;
+      --statue: #9cc2e8; --outline: #9cc2e8;
+      --shadow: 0 4px 0 rgba(156,194,232,.35);
     }
   }
   :root[data-theme="dark"] {
-    --bg: #0e1424; --paper: #172036; --ink: #eef1f8; --muted: #9aa3b8; --line: #2a3550;
-    --navy: #0b1730; --navy-2: #24447c; --red: #ef5b5f; --red-soft: #4a2228; --green: #3fbf83; --green-soft: #183a2c;
-    --gold: #f0bb4a; --gold-soft: #3b3117; --sea: #13213b; --land: #22304d; --land-stroke: #4a5a7d;
-    --shadow: 0 1px 0 rgba(0,0,0,.2), 0 10px 30px rgba(0,0,0,.35);
+    --bg: #04101f; --paper: #0c2140; --ink: #f1f6fd; --muted: #9fb3cf; --line: #1f3a62;
+    --navy: #020a17; --navy-2: #2a6bb8; --red: #e5434f; --red-soft: #4a1820; --green: #3cc485; --green-soft: #12382a;
+    --gold: #f0bb4a; --gold-soft: #3b3117; --sea: #0b2a50; --land: #16335c; --land-stroke: #4d6f9c;
+    --statue: #9cc2e8; --outline: #9cc2e8;
+    --shadow: 0 4px 0 rgba(156,194,232,.35);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
@@ -37,12 +43,12 @@
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   .hidden { display: none !important; }
-  .serif { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; }
+  .serif { font-family: var(--display); font-weight: 400; }
 
   /* Desktop gate (mobile only) */
   #gate { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; text-align: center; }
   #gate .box { max-width: 420px; }
-  #gate h1 { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 44px; margin: 10px 0 6px; }
+  #gate h1 { font-family: var(--display); font-weight: 400; font-size: 44px; margin: 10px 0 6px; }
   #gate p { color: var(--muted); font-weight: 700; }
   #qr { display: inline-block; background: #fff; padding: 14px; border-radius: 16px; margin-top: 12px; box-shadow: var(--shadow); }
   @media (min-width: 821px) and (hover: hover) {
@@ -56,7 +62,7 @@
     position: sticky; top: 0; z-index: 5; background: var(--navy); color: #fff;
     padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
-  .brand { display: flex; align-items: center; gap: 8px; font-family: "DM Serif Display", Georgia, serif; font-size: 23px; letter-spacing: .2px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 23px; letter-spacing: .2px; }
   .brand .stars { color: var(--gold); font-size: 15px; letter-spacing: 1px; }
   .me-chip { background: rgba(255,255,255,.12); border: 0; color: #fff; padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 14px; }
   .stripes { height: 5px; background: repeating-linear-gradient(90deg, var(--red) 0 22px, #fff 22px 44px); opacity: .9; }
@@ -77,7 +83,7 @@
 
   .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
   .card + .card { margin-top: 14px; }
-  h2 { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 28px; margin: 0 0 4px; line-height: 1.1; }
+  h2 { font-family: var(--display); font-weight: 400; font-size: 28px; margin: 0 0 4px; line-height: 1.1; }
   h3 { margin: 0 0 8px; font-size: 16px; font-weight: 900; }
   .muted { color: var(--muted); }
   .small { font-size: 13px; }
@@ -119,7 +125,7 @@
   .progress i { display: block; height: 100%; background: var(--red); border-radius: 99px; transition: width .3s; }
   .pts { font-weight: 900; font-size: 15px; min-width: 52px; text-align: right; }
   .qtype { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--navy-2); background: var(--sea); padding: 5px 10px; border-radius: 999px; }
-  .qtext { font-family: "DM Serif Display", Georgia, serif; font-size: 26px; line-height: 1.15; margin: 12px 0 16px; }
+  .qtext { font-family: var(--display); font-size: 26px; line-height: 1.15; margin: 12px 0 16px; }
   .qhint { font-size: 14px; color: var(--muted); font-weight: 700; margin: -8px 0 14px; }
   .opts { display: grid; gap: 10px; }
   .opt {
@@ -178,7 +184,7 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c0, :root:not([data-theme="light"]) .c1, :root:not([data-theme="light"]) .c2, :root:not([data-theme="light"]) .c3 { color: #14203a; } }
 
   /* Results */
-  .big-score { font-family: "DM Serif Display", Georgia, serif; font-size: 64px; line-height: 1; color: var(--red); }
+  .big-score { font-family: var(--display); font-size: 64px; line-height: 1; color: var(--red); }
   .tiles { display: flex; gap: 5px; justify-content: center; margin: 14px 0 4px; }
   .tiles i { width: 26px; height: 26px; border-radius: 6px; background: var(--line); }
   .tiles i.g { background: var(--green); } .tiles i.r { background: var(--red); } .tiles i.y { background: var(--gold); }
@@ -190,7 +196,7 @@
   .lb { display: grid; gap: 8px; }
   .lb-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
   .lb-row.me { border: 2px solid var(--navy-2); }
-  .lb-row .rk { font-family: "DM Serif Display", Georgia, serif; font-size: 26px; text-align: center; }
+  .lb-row .rk { font-family: var(--display); font-size: 26px; text-align: center; }
   .lb-row .nm { font-weight: 900; font-size: 17px; }
   .lb-row .sub { font-size: 13px; color: var(--muted); font-weight: 700; }
   .lb-row .sc { font-weight: 900; font-size: 20px; text-align: right; }
@@ -199,7 +205,7 @@
 
   /* Study */
   .search { position: sticky; top: 64px; z-index: 2; margin-bottom: 12px; }
-  .sec-h { font-family: "DM Serif Display", Georgia, serif; font-size: 22px; margin: 20px 0 8px; }
+  .sec-h { font-family: var(--display); font-size: 22px; margin: 20px 0 8px; }
   details.q { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
   details.q summary { list-style: none; cursor: pointer; font-weight: 800; display: flex; gap: 10px; }
   details.q summary::-webkit-details-marker { display: none; }
@@ -212,13 +218,89 @@
   .toast.show { display: block; }
   .confetti { position: fixed; top: -16px; width: 9px; height: 13px; z-index: 30; pointer-events: none; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  /* ---------- Theme from the logo: navy sticker outlines, flag red, statue blue, Clarendon type ---------- */
+  .top { background: var(--navy); border-bottom: 3px solid var(--red); }
+  .brand { font-family: var(--display); font-size: 20px; letter-spacing: .5px; }
+  .brand .stars { color: var(--red); font-size: 12px; }
+  .brand .sub { font-family: var(--slab); font-weight: 700; font-size: 13px; color: var(--statue); letter-spacing: .02em; }
+  .me-chip { background: rgba(156,194,232,.18); color: #fff; border: 1.5px solid rgba(156,194,232,.5); }
+  .stripes { height: 6px; background: repeating-linear-gradient(90deg, var(--red) 0 18px, #fff 18px 36px); opacity: 1; }
+  .logo { display: block; width: 86%; max-width: 400px; margin: 4px auto 12px; filter: drop-shadow(0 6px 10px rgba(7,26,51,.18)); }
+  .logo.sm { width: 62%; max-width: 280px; margin-bottom: 8px; }
+  h2 { font-family: var(--display); letter-spacing: .3px; }
+  h3 { font-family: var(--slab); font-weight: 800; font-size: 17px; }
+  .swoosh { display: block; height: 10px; width: 70%; margin: 4px auto 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 14' preserveAspectRatio='none'%3E%3Cpath d='M4 10 C 80 2, 200 1, 296 7 L 294 11 C 200 6, 90 8, 6 13 Z' fill='%23c8202f'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+  .card { border: 2.5px solid var(--outline); border-radius: 20px; box-shadow: var(--shadow); }
+  .card + .card { margin-top: 16px; }
+  .hero {
+    background:
+      linear-gradient(170deg, rgba(200,32,47,.0) 55%, rgba(200,32,47,.18) 55% 62%, rgba(200,32,47,0) 62%),
+      radial-gradient(120% 90% at 0% 0%, var(--navy-2), var(--navy) 70%);
+    border: 3px solid #fff; box-shadow: 0 0 0 3px var(--navy), 0 7px 0 3px rgba(7,26,51,.85);
+    margin: 3px 3px 0;
+  }
+  .hero .eyebrow { color: var(--statue); }
+  .hero h2 { font-size: 32px; }
+  .hero .btn { background: var(--red); border-color: #fff; box-shadow: 0 4px 0 #000; }
+  .stat { background: rgba(156,194,232,.14); border: 1px solid rgba(156,194,232,.25); }
+  .stat b { font-family: var(--slab); font-weight: 800; }
+  .eyebrow { color: var(--red); font-family: var(--slab); letter-spacing: .12em; }
+  .btn {
+    font-family: var(--slab); font-weight: 800; letter-spacing: .02em; font-size: 17px;
+    border: 2.5px solid var(--outline); box-shadow: 0 4px 0 var(--outline); border-radius: 14px;
+    transition: transform .06s, box-shadow .06s; background: var(--navy-2);
+  }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--outline); }
+  .btn.red { background: var(--red); }
+  .btn.ghost { background: var(--paper); color: var(--ink); border-color: var(--outline); }
+  .types span { background: var(--sea); border-color: transparent; color: var(--navy-2); }
+  .player-btn { border: 2.5px solid var(--outline); box-shadow: 0 3px 0 var(--outline); font-family: var(--slab); }
+  .text-input { border: 2.5px solid var(--line); background: var(--paper); }
+  .text-input:focus { border-color: var(--red); }
+  nav.tabs { background: var(--navy); border-top: 3px solid var(--red); }
+  nav.tabs button { color: var(--statue); opacity: .85; }
+  nav.tabs button.on { color: #fff; opacity: 1; }
+  nav.tabs button.on svg { color: var(--red); filter: drop-shadow(0 0 0 #fff); }
+  .qtype { background: var(--navy); color: #fff; }
+  .qtext { font-family: var(--slab); font-weight: 800; font-size: 24px; line-height: 1.2; }
+  .progress { background: var(--sea); border: 2px solid var(--outline); height: 14px; }
+  .progress i { background: repeating-linear-gradient(135deg, var(--red) 0 9px, #e2404c 9px 18px); }
+  .pts { font-family: var(--slab); font-weight: 800; }
+  .opt { border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+  .opt.sel { border-color: var(--navy-2); box-shadow: 0 3px 0 var(--navy-2); }
+  .opt.right { border-color: var(--green); box-shadow: 0 3px 0 var(--green); }
+  .opt.wrong { border-color: var(--red); box-shadow: 0 3px 0 var(--red); }
+  .claim { background: var(--sea); border-left-color: var(--red); font-family: var(--slab); }
+  .feedback { border-width: 2.5px; }
+  .feedback .verdict { font-family: var(--slab); font-weight: 800; }
+  .map-wrap { border: 2.5px solid var(--outline); background: var(--sea); }
+  .map-wrap path { stroke: var(--land-stroke); }
+  .map-wrap path.sel { fill: var(--statue); }
+  .big-score { color: var(--red); -webkit-text-stroke: 1px var(--outline); }
+  .tiles i { border: 2px solid var(--outline); }
+  .seg { background: var(--navy); }
+  .seg button { color: var(--statue); font-family: var(--slab); }
+  .seg button.on { background: #fff; color: var(--navy); }
+  .lb-row { border: 2px solid var(--line); }
+  .lb-row.me { border: 2.5px solid var(--red); box-shadow: 0 3px 0 var(--red); }
+  .lb-row .nm, .lb-row .sc { font-family: var(--slab); font-weight: 800; }
+  details.q { border: 2px solid var(--line); }
+  details.q[open] { border-color: var(--outline); }
+  .sec-h { color: var(--navy-2); }
+  #gate .logo { width: 360px; }
+
+  .goal-row { grid-template-columns: 36px 1fr auto; row-gap: 8px; }
+  .goal { grid-column: 1 / -1; position: relative; height: 16px; border-radius: 99px; background: var(--sea); border: 2px solid var(--outline); overflow: hidden; }
+  .goal i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(135deg, var(--red) 0 9px, #e2404c 9px 18px); border-radius: 99px; transition: width .6s ease; }
+  .goal.done i { background: repeating-linear-gradient(135deg, var(--gold) 0 9px, #f0c25a 9px 18px); }
+  .goal b { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(7,26,51,.25); }
 </style>
 </head>
 <body>
 <div id="gate">
   <div class="box">
-    <div style="font-size:40px">📱</div>
-    <h1>Liberty Daily</h1>
+    <img class="logo" src="/civics-logo.webp" alt="USCIS Civics Test: Mario Better Learn This Shit">
     <p>This game is made for phones. Scan the code with your phone's camera to play.</p>
     <div id="qr"></div>
     <p class="small" id="gateUrl"></p>
@@ -227,7 +309,7 @@
 
 <div id="app">
   <div class="top">
-    <div class="brand"><span class="stars">★★★</span> Liberty Daily</div>
+    <div class="brand"><span class="stars">★</span> USCIS <span class="sub">Civics Test</span> <span class="stars">★</span></div>
     <button class="me-chip hidden" id="meChip"></button>
   </div>
   <div class="stripes"></div>
@@ -516,6 +598,7 @@ function toast(m) { $("toast").textContent = m; $("toast").classList.add("show")
 // ---------------------------------------------------------------------------
 // Build a set of 10 questions (same for everyone on a given day)
 // ---------------------------------------------------------------------------
+const GOAL = 500; // all-time goal: correct answers
 const MIX = ["mc", "mc", "mc", "mc", "tf", "type", "mapState", "mapPoint", "timeline", "match"];
 function buildSet(seed) {
   const r = rng(seed);
@@ -620,11 +703,8 @@ function renderJoin() {
   const players = server.players || [];
   const full = players.length >= 4;
   $("main").innerHTML = `
-    <div class="card hero">
-      <div class="eyebrow">Road to citizenship</div>
-      <h2>Liberty Daily</h2>
-      <p>10 questions a day from the U.S. citizenship civics test. Four players. One leaderboard.</p>
-    </div>
+    <img class="logo" src="/civics-logo.webp" alt="USCIS Civics Test: Mario Better Learn This Shit">
+    <p class="muted" style="text-align:center;font-weight:800;margin:0 0 16px">10 questions a day from the citizenship civics test.<br>Four players. One leaderboard.</p>
     <div class="card">
       ${players.length ? `<h3>Who's playing?</h3><div class="player-list">${players.map((p) =>
         `<button class="player-btn" data-join="${esc(p.id)}">${esc(p.name)}<span>That's me →</span></button>`).join("")}</div>` : ""}
@@ -663,7 +743,7 @@ function myStats() {
   // Count back from today (or yesterday, if today isn't played yet).
   let streak = 0;
   for (let d = hist[laDate()] ? 0 : 1; hist[laDate(-d)]; d++) streak++;
-  return { total: days.reduce((t, d) => t + hist[d].score, 0), days: days.length, best: Math.max(0, ...days.map((d) => hist[d].score)), streak };
+  return { total: days.reduce((t, d) => t + hist[d].score, 0), correct: days.reduce((t, d) => t + (hist[d].correct || 0), 0), days: days.length, best: Math.max(0, ...days.map((d) => hist[d].score)), streak };
 }
 
 function renderHome() {
@@ -673,15 +753,17 @@ function renderHome() {
   const st = myStats();
   $("main").innerHTML = `
     ${offlineBanner()}
+    <img class="logo sm" src="/civics-logo-sm.webp" alt="USCIS Civics Test: Mario Better Learn This Shit">
     <div class="card hero">
       <div class="eyebrow">${esc(prettyDate(today))}</div>
       <h2>${done ? "Today's done!" : "Today's challenge"}</h2>
+      <span class="swoosh" style="margin-bottom:10px"></span>
       <p>${done ? `You scored <b>${done.score}</b> · ${done.correct}/10 right` : prog ? `You're on question ${prog.i + 1} of 10` : "10 questions · about 4 minutes"}</p>
-      ${done ? `<button class="btn" id="seeBoard" style="background:#fff;color:var(--navy)">See today's leaderboard</button>`
+      ${done ? `<button class="btn" id="seeBoard" style="background:#fff;color:var(--navy);border-color:#fff">See today's leaderboard</button>`
              : `<button class="btn" id="startBtn">${prog ? "Keep going" : "Start today's 10"}</button>`}
       <div class="stat-row">
         <div class="stat"><b>${st.streak || 0}🔥</b><span>day streak</span></div>
-        <div class="stat"><b>${st.total || 0}</b><span>all-time pts</span></div>
+        <div class="stat"><b>${st.correct || 0}<small style="font-size:13px;opacity:.7">/${GOAL}</small></b><span>correct so far</span></div>
         <div class="stat"><b>${st.days || 0}</b><span>days played</span></div>
       </div>
     </div>
@@ -719,22 +801,27 @@ function renderBoard() {
       <div class="lb-row wait"><div class="rk">·</div><div><div class="nm">${esc(p.name)}</div><div class="sub">Hasn't played today</div></div><div class="sc">—</div></div>`).join("");
   } else {
     const all = server.configured ? server.allTime || [] : me ? [{ id: me.id, ...myStats() }] : [];
-    const sorted = all.slice().sort((a, b) => b.total - a.total);
-    rows = sorted.map((s, i) => `
-      <div class="lb-row ${me && s.id === me.id ? "me" : ""}">
-        <div class="rk">${["🥇","🥈","🥉"][i] || i + 1}</div>
-        <div><div class="nm">${esc(nameOf(s.id))}</div><div class="sub">${s.days} day${s.days === 1 ? "" : "s"} · avg ${s.days ? Math.round(s.total / s.days) : 0} · best ${s.best}${s.streak ? ` · ${s.streak}🔥` : ""}</div></div>
-        <div class="sc">${s.total.toLocaleString()}<small>total</small></div>
-      </div>`).join("");
-    rows += players.filter((p) => !sorted.some((s) => s.id === p.id)).map((p) => `
-      <div class="lb-row wait"><div class="rk">·</div><div><div class="nm">${esc(p.name)}</div><div class="sub">No games yet</div></div><div class="sc">0</div></div>`).join("");
+    const withZero = all.concat(players.filter((p) => !all.some((s) => s.id === p.id)).map((p) => ({ id: p.id, total: 0, days: 0, correct: 0, best: 0, streak: 0 })));
+    const sorted = withZero.slice().sort((a, b) => b.correct - a.correct || b.total - a.total);
+    rows = sorted.map((s, i) => {
+      const pct = s.correct ? Math.min(100, Math.max(3, (s.correct / GOAL) * 100)) : 0;
+      const done = s.correct >= GOAL;
+      return `
+      <div class="lb-row goal-row ${me && s.id === me.id ? "me" : ""} ${s.days ? "" : "wait"}">
+        <div class="rk">${s.days ? ["🥇","🥈","🥉"][i] || i + 1 : "·"}</div>
+        <div><div class="nm">${esc(nameOf(s.id))}${done ? " 🗽" : ""}</div>
+          <div class="sub">${s.days ? `${s.days} day${s.days === 1 ? "" : "s"} · ${s.total.toLocaleString()} pts${s.streak ? ` · ${s.streak}🔥` : ""}` : "No games yet"}</div></div>
+        <div class="sc">${s.correct}<small>of ${GOAL}</small></div>
+        <div class="goal ${done ? "done" : ""}"><i style="width:${pct}%"></i>${[100, 200, 300, 400].map((m) => `<b style="left:${m / GOAL * 100}%"></b>`).join("")}</div>
+      </div>`;
+    }).join("");
   }
   $("main").innerHTML = `
     ${offlineBanner()}
-    <h2 style="margin-bottom:12px">Leaderboard</h2>
+    <h2 style="margin-bottom:2px;text-align:center">Leaderboard</h2><span class="swoosh" style="width:50%;margin-bottom:14px"></span>
     <div class="seg"><button data-bm="today" class="${boardMode === "today" ? "on" : ""}">Today</button><button data-bm="all" class="${boardMode === "all" ? "on" : ""}">All-time</button></div>
     <div class="lb">${rows || `<p class="muted">No scores yet. Be the first!</p>`}</div>
-    <p class="muted small" style="text-align:center;margin-top:16px">${boardMode === "today" ? "Ties go to whoever finished faster." : "Total points from every daily challenge."}</p>`;
+    <p class="muted small" style="text-align:center;margin-top:16px">${boardMode === "today" ? "Ties go to whoever finished faster." : `First to ${GOAL} correct answers is citizenship-ready. 🗽`}</p>`;
   document.querySelectorAll("[data-bm]").forEach((b) => b.onclick = () => { boardMode = b.dataset.bm; renderBoard(); });
 }
 
@@ -743,7 +830,7 @@ function renderStudy() {
   const f = norm(studyFilter);
   const list = BANK.filter((b) => !f || norm(b[2] + " " + b[3].join(" ")).includes(f));
   let html = `
-    <h2>Study all 128</h2>
+    <h2 style="text-align:center">Study all 128</h2><span class="swoosh" style="width:55%;margin-bottom:12px"></span>
     <p class="muted small" style="margin:0 0 12px">The officer asks up to 20 of these questions, and you need 12 right to pass. Tap a question to see the answers.</p>
     <div class="search"><input class="text-input" id="search" placeholder="Search questions or answers" value="${esc(studyFilter)}" autocomplete="off"></div>`;
   let last = "";
