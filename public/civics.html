@@ -585,7 +585,7 @@ function toast(m) { $("toast").textContent = m; $("toast").classList.add("show")
 // ---------------------------------------------------------------------------
 // Build a set of 10 questions (same for everyone on a given day)
 // ---------------------------------------------------------------------------
-const GOAL = 500; // all-time goal: correct answers
+const GOAL = 50000; // all-time goal: points (500 questions x 100)
 const MIX = ["mc", "mc", "mc", "mc", "tf", "type", "mapState", "mapPoint", "timeline", "match"];
 function buildSet(seed) {
   const r = rng(seed);
@@ -634,33 +634,80 @@ function buildSet(seed) {
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-const API = (qs.get("api") && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(qs.get("api")) ? qs.get("api") : "") + "/api/civics";
+// Shared scores travel through an ntfy.sh channel (same relay as Grama Bingo). The relay only keeps
+// messages ~12 hours, so every phone keeps the full history and re-sends whatever the relay is missing.
+const testRelay = qs.get("relay");
+const RELAY = (testRelay && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(testRelay) ? testRelay : "https://ntfy.sh") + "/civics-mario-0a28d3345b51f8619472";
 const PLAYERS = [{ id: "charles", name: "Charles" }, { id: "luke", name: "Luke" }, { id: "mario", name: "Mario" }, { id: "karis", name: "Karis" }];
 let me = store.get("liberty:me", null);
 if (me && !PLAYERS.some((p) => p.id === me.id)) { me = null; store.del("liberty:me"); }
-let server = { configured: null, players: PLAYERS, today: [], allTime: [] };
+let server = { configured: undefined, players: PLAYERS, today: [], allTime: [] };
 let tab = "home";
 let game = null; // { mode: "daily"|"practice", date, set, i, results: [], start, answered }
 let boardMode = "today";
 
-async function api(method, body) {
-  const url = method === "GET" ? `${API}?date=${laDate()}` : API;
-  const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 503 && data.error === "not_configured") { server.configured = false; throw Object.assign(new Error("not_configured"), { data }); }
-  if (!res.ok) throw Object.assign(new Error(data.error || "error"), { data, status: res.status });
-  return data;
+// entries: "YYYY-MM-DD|playerId" -> { d, p, s (score), c (correct), ms, at (finished, epoch ms) }
+let entries = store.get("liberty:entries", {});
+const ekey = (d, p) => d + "|" + p;
+function mergeEntry(e) {
+  if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.d) || !PLAYERS.some((p) => p.id === e.p)) return false;
+  if (!Number.isInteger(e.s) || e.s < 0 || e.s > 1000 || !Number.isInteger(e.c) || e.c < 0 || e.c > 10 || !Number.isFinite(e.at)) return false;
+  const k = ekey(e.d, e.p), cur = entries[k];
+  if (cur && cur.at <= Math.round(e.at / 1000) * 1000) return false; // only the first finished game of the day counts
+  entries[k] = { d: e.d, p: e.p, s: e.s, c: e.c, ms: Number.isFinite(e.ms) ? e.ms : null, at: Math.round(e.at / 1000) * 1000 };
+  return true;
+}
+// compact wire format: [date, player, score, correct, seconds, at-seconds]
+const pack = (e) => [e.d, e.p, e.s, e.c, e.ms ? Math.round(e.ms / 1000) : 0, Math.round(e.at / 1000)];
+const unpack = (a) => Array.isArray(a) && a.length === 6 ? { d: a[0], p: a[1], s: a[2], c: a[3], ms: a[4] ? a[4] * 1000 : null, at: a[5] * 1000 } : null;
+
+function deriveBoards() {
+  const today = laDate(), yesterday = laDate(-1);
+  const list = Object.values(entries);
+  server.today = list.filter((e) => e.d === today).map((e) => ({ id: e.p, score: e.s, correct: e.c, ms: e.ms }));
+  server.allTime = PLAYERS.map((p) => {
+    const mine = list.filter((e) => e.p === p.id);
+    if (!mine.length) return null;
+    const days = new Set(mine.map((e) => e.d));
+    let streak = 0;
+    for (let i = days.has(today) ? 0 : days.has(yesterday) ? 1 : -1; i >= 0 && days.has(laDate(-i)); i++) streak++;
+    return { id: p.id, total: mine.reduce((t, e) => t + e.s, 0), days: days.size, correct: mine.reduce((t, e) => t + e.c, 0), best: Math.max(...mine.map((e) => e.s)), streak };
+  }).filter(Boolean);
+}
+
+let syncing = null;
+async function sync() {
+  if (syncing) return syncing;
+  syncing = (async () => {
+    const res = await fetch(RELAY + "/json?poll=1&since=all", { cache: "no-store" });
+    if (!res.ok) throw new Error("relay " + res.status);
+    const onRelay = new Set();
+    (await res.text()).split("\n").forEach((line) => {
+      if (!line.trim()) return;
+      try {
+        const m = JSON.parse(line); if (m.event !== "message") return;
+        const body = JSON.parse(m.message); if (!body || body.k !== "civ1" || !Array.isArray(body.e)) return;
+        body.e.forEach((a) => { const e = unpack(a); if (e) { mergeEntry(e); onRelay.add(ekey(e.d, e.p) + "@" + e.at); } });
+      } catch (err) {}
+    });
+    store.set("liberty:entries", entries);
+    // Re-send anything the relay doesn't have (new scores, or history older than its 12-hour memory).
+    const missing = Object.values(entries).filter((e) => !onRelay.has(ekey(e.d, e.p) + "@" + Math.round(e.at / 1000) * 1000));
+    for (let i = 0; i < missing.length; i += 90) {
+      const body = JSON.stringify({ k: "civ1", e: missing.slice(i, i + 90).map(pack) });
+      const r = await fetch(RELAY, { method: "POST", body });
+      if (!r.ok) throw new Error("publish " + r.status);
+    }
+    server.configured = true;
+    deriveBoards();
+  })();
+  try { await syncing; } finally { syncing = null; }
 }
 async function refresh() {
-  try {
-    const d = await api("GET");
-    server = d;
-    if (me && !server.players.some((p) => p.id === me.id)) { /* keep local identity; may be offline mode */ }
-  } catch (e) {
-    if (server.configured !== false) server.configured = null;
-  }
-  if (!game) render();
+  try { await sync(); } catch (e) { server.configured = null; deriveBoards(); }
+  if (!game || game.view === "results") render();
 }
+deriveBoards();
 
 // ---------------------------------------------------------------------------
 // Rendering
@@ -684,8 +731,7 @@ function render() {
 }
 
 function offlineBanner() {
-  if (server.configured === false) return `<div class="banner">The shared leaderboard isn't connected yet, so scores are only saved on this phone for now.</div>`;
-  if (server.configured === null && me) return `<div class="banner">Can't reach the leaderboard right now. Your scores will be saved on this phone.</div>`;
+  if (server.configured === null && me) return `<div class="banner">Can't reach the leaderboard right now. Your scores are saved on this phone and will sync next time.</div>`;
   return "";
 }
 
@@ -717,7 +763,8 @@ function myStats() {
 
 function renderHome() {
   const today = laDate();
-  const done = store.get("liberty:done:" + today, null);
+  const shared = me && entries[ekey(today, me.id)];
+  const done = store.get("liberty:done:" + today, null) || (shared ? { score: shared.s, correct: shared.c } : null);
   const prog = store.get("liberty:prog:" + today, null);
   const st = myStats();
   $("main").innerHTML = `
@@ -732,7 +779,7 @@ function renderHome() {
              : `<button class="btn" id="startBtn">${prog ? "Keep going" : "Start today's 10"}</button>`}
       <div class="stat-row">
         <div class="stat"><b>${st.streak || 0}🔥</b><span>day streak</span></div>
-        <div class="stat"><b>${st.correct || 0}<small style="font-size:13px;opacity:.7">/${GOAL}</small></b><span>correct so far</span></div>
+        <div class="stat"><b>${(st.total || 0).toLocaleString()}</b><span>all-time pts</span></div>
         <div class="stat"><b>${st.days || 0}</b><span>days played</span></div>
       </div>
     </div>
@@ -758,7 +805,7 @@ function renderBoard() {
   const players = PLAYERS;
   let rows = "";
   if (boardMode === "today") {
-    const todays = server.configured ? server.today || [] : (() => { const d = store.get("liberty:done:" + laDate(), null); return d && me ? [{ id: me.id, ...d }] : []; })();
+    const todays = server.today || [];
     const sorted = todays.slice().sort((a, b) => b.score - a.score || (a.ms || 1e12) - (b.ms || 1e12));
     rows = sorted.map((t, i) => `
       <div class="lb-row ${me && t.id === me.id ? "me" : ""}">
@@ -769,19 +816,19 @@ function renderBoard() {
     rows += players.filter((p) => !sorted.some((t) => t.id === p.id)).map((p) => `
       <div class="lb-row wait"><div class="rk">·</div><div><div class="nm">${esc(p.name)}</div><div class="sub">Hasn't played today</div></div><div class="sc">—</div></div>`).join("");
   } else {
-    const all = server.configured ? server.allTime || [] : me ? [{ id: me.id, ...myStats() }] : [];
+    const all = server.allTime || [];
     const withZero = all.concat(players.filter((p) => !all.some((s) => s.id === p.id)).map((p) => ({ id: p.id, total: 0, days: 0, correct: 0, best: 0, streak: 0 })));
-    const sorted = withZero.slice().sort((a, b) => b.correct - a.correct || b.total - a.total);
+    const sorted = withZero.slice().sort((a, b) => b.total - a.total || b.correct - a.correct);
     rows = sorted.map((s, i) => {
-      const pct = s.correct ? Math.min(100, Math.max(3, (s.correct / GOAL) * 100)) : 0;
-      const done = s.correct >= GOAL;
+      const pct = s.total ? Math.min(100, Math.max(3, (s.total / GOAL) * 100)) : 0;
+      const done = s.total >= GOAL;
       return `
       <div class="lb-row goal-row ${me && s.id === me.id ? "me" : ""} ${s.days ? "" : "wait"}">
         <div class="rk">${s.days ? ["🥇","🥈","🥉"][i] || i + 1 : "·"}</div>
         <div><div class="nm">${esc(nameOf(s.id))}${done ? " 🗽" : ""}</div>
-          <div class="sub">${s.days ? `${s.days} day${s.days === 1 ? "" : "s"} · ${s.total.toLocaleString()} pts${s.streak ? ` · ${s.streak}🔥` : ""}` : "No games yet"}</div></div>
-        <div class="sc">${s.correct}<small>of ${GOAL}</small></div>
-        <div class="goal ${done ? "done" : ""}"><i style="width:${pct}%"></i>${[100, 200, 300, 400].map((m) => `<b style="left:${m / GOAL * 100}%"></b>`).join("")}</div>
+          <div class="sub">${s.days ? `${s.days} day${s.days === 1 ? "" : "s"} · ${s.correct} right · best ${s.best}${s.streak ? ` · ${s.streak}🔥` : ""}` : "No games yet"}</div></div>
+        <div class="sc">${s.total.toLocaleString()}<small>of ${GOAL.toLocaleString()}</small></div>
+        <div class="goal ${done ? "done" : ""}"><i style="width:${pct}%"></i>${[10000, 20000, 30000, 40000].map((m) => `<b style="left:${m / GOAL * 100}%"></b>`).join("")}</div>
       </div>`;
     }).join("");
   }
@@ -790,7 +837,7 @@ function renderBoard() {
     <h2 style="margin-bottom:2px;text-align:center">Leaderboard</h2><span class="swoosh" style="width:50%;margin-bottom:14px"></span>
     <div class="seg"><button data-bm="today" class="${boardMode === "today" ? "on" : ""}">Today</button><button data-bm="all" class="${boardMode === "all" ? "on" : ""}">All-time</button></div>
     <div class="lb">${rows || `<p class="muted">No scores yet. Be the first!</p>`}</div>
-    <p class="muted small" style="text-align:center;margin-top:16px">${boardMode === "today" ? "Ties go to whoever finished faster." : `First to ${GOAL} correct answers is citizenship-ready. 🗽`}</p>`;
+    <p class="muted small" style="text-align:center;margin-top:16px">${boardMode === "today" ? "Ties go to whoever finished faster." : `Total points from every daily challenge. First to ${GOAL.toLocaleString()} wins. 🗽`}</p>`;
   document.querySelectorAll("[data-bm]").forEach((b) => b.onclick = () => { boardMode = b.dataset.bm; renderBoard(); });
 }
 
@@ -823,7 +870,7 @@ function renderStudy() {
 function startGame(mode) {
   const date = laDate();
   if (mode === "daily") {
-    if (store.get("liberty:done:" + date, null)) return setTab("board");
+    if (store.get("liberty:done:" + date, null) || (me && entries[ekey(date, me.id)])) return setTab("board");
     const prog = store.get("liberty:prog:" + date, null);
     const set = buildSet(1000 + dayIndex(date) * 7919);
     game = prog ? { mode, date, set, i: prog.i, results: prog.results, start: Date.now() - (prog.elapsed || 0), view: "q" }
@@ -899,8 +946,9 @@ async function finishGame() {
     const hist = store.get("liberty:history", {}); hist[game.date] = { score, correct }; store.set("liberty:history", hist);
     store.del("liberty:prog:" + game.date);
     if (me) {
-      try { const d = await api("POST", { action: "score", date: game.date, playerId: me.id, score, correct, ms }); server = d; }
-      catch (e) { game.final.unsent = true; }
+      mergeEntry({ d: game.date, p: me.id, s: score, c: correct, ms, at: Date.now() });
+      store.set("liberty:entries", entries); deriveBoards();
+      try { await sync(); } catch (e) { game.final.unsent = true; }
     }
   }
   window.scrollTo(0, 0);
@@ -912,7 +960,7 @@ function renderResults() {
   const f = game.final;
   const daily = game.mode === "daily";
   let rank = "";
-  if (daily && server.configured && server.today) {
+  if (daily && server.today) {
     const s = server.today.slice().sort((a, b) => b.score - a.score || (a.ms || 1e12) - (b.ms || 1e12));
     const idx = s.findIndex((t) => me && t.id === me.id);
     if (idx >= 0) rank = `You're <b>#${idx + 1}</b> of ${s.length} so far today.`;
@@ -926,7 +974,7 @@ function renderResults() {
       <p style="font-weight:900;font-size:18px;margin:10px 0 2px">${f.correct}/10 right · ${fmtMs(f.ms)}</p>
       <p class="muted" style="margin:0">${msg}</p>
       ${rank ? `<p style="margin:10px 0 0">${rank}</p>` : ""}
-      ${f.unsent ? `<p class="small" style="color:var(--red);font-weight:800">Couldn't reach the leaderboard. Your score is saved on this phone.</p>` : ""}
+      ${f.unsent ? `<p class="small" style="color:var(--red);font-weight:800">Couldn't reach the leaderboard. Your score is saved and will sync next time you open the game.</p>` : ""}
     </div>
     <div style="height:14px"></div>
     ${daily ? `<button class="btn red" id="toBoard">See the leaderboard</button>` : `<button class="btn red" id="again">Another practice round</button>`}
@@ -1219,6 +1267,8 @@ $("meChip").onclick = () => {
   if (confirm(`Switch player? You're playing as ${me.name}.`)) { me = null; store.del("liberty:me"); render(); }
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+// Keep the leaderboard fresh while it is on screen.
+setInterval(() => { if (!document.hidden && !game && tab === "board") refresh(); }, 20000);
 
 
 render();
