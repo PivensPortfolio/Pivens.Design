@@ -1,7 +1,8 @@
 {
   "rewrites": [
     { "source": "/grama-bingo", "destination": "/grama-bingo.html" },
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/civics", "destination": "/civics.html" },
+    { "source": "/((?!assets/|api/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
