@@ -1,9 +1,15 @@
-// Liberty Daily — shared players + leaderboards, stored in Upstash Redis (Vercel Marketplace).
+// Civics game (Mario Better Learn This) — leaderboards, stored in Upstash Redis (Vercel Marketplace).
 // Env: KV_REST_API_URL + KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN).
 
-const MAX_PLAYERS = 4
+// The four players, fixed. ids never change so scores stay attached.
+export const PLAYERS = [
+  { id: 'charles', name: 'Charles' },
+  { id: 'luke', name: 'Luke' },
+  { id: 'mario', name: 'Mario' },
+  { id: 'karis', name: 'Karis' },
+]
 const TZ = 'America/Los_Angeles'
-const K = { players: 'civ:players', stats: 'civ:stats', day: (d) => `civ:day:${d}` }
+const K = { stats: 'civ:stats', day: (d) => `civ:day:${d}` }
 
 function creds() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
@@ -52,12 +58,10 @@ const parse = (s, fallback) => {
 }
 
 async function snapshot(date) {
-  const [players, stats, day] = await redis([
-    ['GET', K.players],
+  const [stats, day] = await redis([
     ['HGETALL', K.stats],
     ['HGETALL', K.day(date)],
   ])
-  const list = parse(players, []) || []
   const st = hashToObj(stats)
   const dy = hashToObj(day)
   const today = laDate()
@@ -65,7 +69,7 @@ async function snapshot(date) {
   return {
     configured: true,
     date,
-    players: list,
+    players: PLAYERS,
     today: Object.entries(dy).map(([id, v]) => ({ id, ...parse(v, {}) })),
     allTime: Object.entries(st).map(([id, v]) => {
       const s = parse(v, {})
@@ -92,29 +96,13 @@ export async function POST(request) {
   try { body = await request.json() } catch { return json({ error: 'bad_json' }, 400) }
 
   try {
-    if (body.action === 'join') {
-      const name = String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 20)
-      if (!name) return json({ error: 'name_required' }, 400)
-      const [raw] = await redis([['GET', K.players]])
-      const list = parse(raw, []) || []
-      const existing = list.find((p) => p.name.toLowerCase() === name.toLowerCase())
-      if (existing) return json({ player: existing, players: list })
-      if (list.length >= MAX_PLAYERS) return json({ error: 'full', players: list }, 409)
-      const player = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name }
-      list.push(player)
-      await redis([['SET', K.players, JSON.stringify(list)]])
-      return json({ player, players: list })
-    }
-
     if (body.action === 'score') {
       const { date, playerId } = body
       const score = Number(body.score), correct = Number(body.correct), ms = Number(body.ms)
       if (!isDate(date) || ![laDate(-1), laDate(), laDate(1)].includes(date)) return json({ error: 'bad_date' }, 400)
       if (!Number.isInteger(score) || score < 0 || score > 1000) return json({ error: 'bad_score' }, 400)
       if (!Number.isInteger(correct) || correct < 0 || correct > 10) return json({ error: 'bad_correct' }, 400)
-      const [raw] = await redis([['GET', K.players]])
-      const list = parse(raw, []) || []
-      if (!list.some((p) => p.id === playerId)) return json({ error: 'unknown_player' }, 400)
+      if (!PLAYERS.some((p) => p.id === playerId)) return json({ error: 'unknown_player' }, 400)
 
       const entry = { score, correct, ms: Number.isFinite(ms) && ms > 0 ? Math.round(ms) : null, at: Date.now() }
       // Only the first finished game of the day counts.
